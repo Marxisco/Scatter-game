@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+<title>Scatter ni Dawg Marco</title>
+<meta name="claude:search" content="Scatter ni Dawg Marco is a free-play scatter slot game for phones with ten themed games. Spin with pretend coins, trigger free spins with stars, and add more coins from a menu. No real money, deposits or cash-out.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* single dark festival look: balance bar, game lobby or reel board, bottom-sheet coin menu */
+:root{--bg:#160d2b;--card:#241646;--fg:#fdf6ff;--mute:#b9a9d9;--gold:#ffd23f;--hot:#ff4d8d;--line:#46307a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+main{max-width:460px;margin:0 auto;padding-block:12px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+[hidden]{display:none!important}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1,h2{margin:0;font-size:22px;min-width:0}h1{font-size:20px}
+button{font:700 15px system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.gold{background:var(--gold);border-color:var(--gold);color:#2a1500}
+.coins{font-size:28px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.note{color:var(--mute);font-size:12px;text-align:center;margin:0}
+#lobby{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lobby button{min-height:120px;font-size:16px}#lobby span{display:block;font-size:40px;margin-bottom:6px}
+#win{font-size:28px;min-height:36px;text-align:center;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
+#banner{position:fixed;inset:0;z-index:4;display:grid;place-content:center;text-align:center;background:#000c;font-size:40px;font-weight:900;color:var(--gold);padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+.cell.roll{animation:roll .09s linear infinite;filter:blur(1px)}@keyframes roll{from{transform:translateY(-35%)}to{transform:translateY(35%)}}
+.cell.orb{background:radial-gradient(circle,#ffe680,#ff7a00);color:#2a1500;font-weight:900;font-size:min(6vw,24px)}
+#lobby button{background:var(--c)}
+#board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px}
+.cell{aspect-ratio:1;display:grid;place-items:center;font-size:min(10vw,42px);background:var(--bg);border-radius:10px;overflow:hidden}
+.cell.drop{animation:drop .25s ease-out}.cell.hit{background:var(--hot);animation:pop .35s ease-in-out 2}
+@keyframes drop{from{transform:translateY(-60%);opacity:.2}}@keyframes pop{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.cell{animation:none!important}}
+#msg{min-height:26px;text-align:center;font-weight:800;color:var(--gold)}
+#spin{width:100%;min-height:58px;font-size:22px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:85%;overflow:auto;background:var(--card);border-top:3px solid var(--gold);border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+input{flex:1;min-width:0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+</style>
+</head>
+<body>
+<main>
+<div class="row"><h1>Scatter ni Dawg Marco</h1><button class="gold" id="open">Add coins</button></div>
+<div class="row"><div class="coins" id="coins"></div><button id="back" hidden>All games</button></div>
+<div id="lobby"></div>
+<section id="game" hidden style="display:flex;flex-direction:column;gap:10px">
+<div class="row"><h2 id="title"></h2><span id="free"></span></div>
+<div id="board"></div>
+<div id="msg" aria-live="polite"></div>
+<div id="win"></div>
+<div class="row"><button id="less">Bet −</button><b id="bet"></b><button id="more">Bet +</button></div>
+<button class="gold" id="spin">Spin</button>
+<div class="two"><button id="buy">Buy free spins</button><button id="info" aria-pressed="false">Paytable</button></div>
+<p class="note" id="table" hidden></p>
+<div class="three"><button id="auto" aria-pressed="false">Auto</button><button id="turbo" aria-pressed="false">Turbo</button><button id="sound" aria-pressed="true">Sound</button></div>
+<p class="note">6 or more matching symbols anywhere win. 3 or more ⭐ give 8 free spins. 🔥 orbs multiply that spin's win.</p>
+</section>
+<p class="note">For fun only. Coins have no value. No deposits, no prizes, no cash-out.</p>
+</main>
+<div id="banner" role="status" hidden></div>
+<div id="sheet" role="dialog" aria-label="Add coins" hidden>
+<div class="row"><h2>Free coins</h2><button id="close">Close</button></div>
+<div class="two"><button data-add="1000">+1,000</button><button data-add="10000">+10,000</button><button data-add="100000">+100,000</button><button data-add="1000000">+1,000,000</button></div>
+<div class="row"><input type="number" id="amt" min="1" placeholder="Any amount" aria-label="Number of coins"><button class="gold" id="addAmt">Add</button></div>
+<button id="reset">Reset to 1,000 coins</button>
+</div>
+<script>
+const GAMES=[["Mango Fiesta","🥭",["🍌","🍍","🥥","🍉","🍇","🥭"],"#3a1c4a"],["Pearl Reef","🐚",["🐠","🦀","🐙","🐬","🐚","🦪"],"#06304a"],["Star Voyage","🚀",["🌙","🪐","☄️","👽","🛸","🚀"],"#14123d"],["Jungle Gems","💎",["🐸","🦜","🐒","🐯","👑","💎"],"#0e3324"],
+["Sweet Rush","🍭",["🍬","🍩","🍪","🧁","🍫","🍭"],"#4a1540"],["Dragon Luck","🐉",["🏮","🧧","🪙","🐢","🐅","🐉"],"#4a0f14"],["Pharaoh Sands","🐪",["🪲","🐍","🏺","🐫","👁️","👑"],"#40300c"],["Frost Peak","❄️",["❄️","🐧","🦌","🐺","🐻‍❄️","🔮"],"#13364a"],["Pirate Cove","🏴‍☠️",["⚓","🧭","🦜","🗡️","🗺️","💰"],"#1f2a36"],["Farm Day","🐓",["🌽","🥕","🐤","🐷","🐄","🐓"],"#2f3a10"]];
+const BETS=[10,20,50,100,500,1000],VAL=[.5,.6,.8,1,1.5,2.5],PAY={6:.6,7:1.2,8:2.5,9:5,10:12},N=20;
+const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,turbo?ms/3:ms));
+let coins=1000,bet=0,game=null,free=0,busy=false,auto=false,turbo=false,sound=true,ac;
+try{const v=localStorage.getItem("fr");if(v!==null&&+v>=0)coins=+v}catch(e){}
+const ORB=[2,2,2,3,3,5,5,10,25];
+const roll=()=>{const r=Math.random();return r<.045?6:r<.065?10+ORB[Math.floor(Math.random()*ORB.length)]:Math.floor(Math.random()*6)};
+async function reels(grid){
+ show(grid);const cells=[...$("board").children];cells.forEach(c=>c.classList.add("roll"));
+ const t=setInterval(()=>cells.forEach(c=>{if(c.classList.contains("roll"))c.textContent=game[2][Math.floor(Math.random()*6)]}),80);
+ let stars=0;await wait(350);
+ for(let col=0;col<5;col++){
+  if(stars===2){$("msg").textContent="One more ⭐ for free spins…";await wait(600)}
+  for(let r=0;r<4;r++){const i=r*5+col,c=cells[i];c.classList.remove("roll");c.textContent=sym(grid[i]);if(grid[i]>6)c.classList.add("orb");c.classList.add("drop");if(grid[i]===6)stars++}
+  beep(220+col*40,.05);await wait(180);
+ }
+ clearInterval(t);$("msg").textContent="";
+}
+async function banner(text,amount){
+ const b=$("banner");b.hidden=false;
+ for(let i=1;i<=20;i++){b.innerText=text+(amount?"\n"+Math.round(amount*i/20).toLocaleString("en-US"):"");beep(500+i*30,.06);await wait(60)}
+ await wait(900);b.hidden=true;
+}
+function beep(f,d=.1){if(!sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function hud(){$("coins").textContent="🪙 "+Math.floor(coins).toLocaleString("en-US");$("bet").textContent="Bet "+BETS[bet];$("buy").textContent="Buy free spins ("+(BETS[bet]*80).toLocaleString("en-US")+")";$("free").textContent=free?"Free spins: "+free:"";$("spin").textContent=free?"Free spin":"Spin";
+for(const i of ["spin","less","more","back","buy"])$(i).disabled=busy||(free&&(i==="less"||i==="more"||i==="buy"));try{localStorage.setItem("fr",Math.floor(coins))}catch(e){}}
+const sym=s=>s===6?"⭐":s>6?"🔥x"+(s-10):game[2][s];
+function show(grid,hit=[],drop=[]){$("board").replaceChildren(...grid.map((s,i)=>{const d=document.createElement("div");d.className="cell"+(hit.includes(i)?" hit":"")+(drop.includes(i)?" drop":"");d.textContent=sym(s);if(s>6){d.classList.add("orb")}return d}))}
+async function spin(){
+ if(busy||!game)return;
+ const stake=BETS[bet],bonus=free>0;
+ if(!bonus){if(coins<stake){stop();$("msg").textContent="Not enough coins. Tap Add coins.";return}coins-=stake}else free--;
+ busy=true;hud();$("msg").textContent="";$("win").textContent="";beep(300);
+ let grid=Array.from({length:N},roll),total=0,mult=1;await reels(grid);
+ const stars=grid.filter(s=>s===6).length;
+ for(let chain=0;chain<8;chain++){
+  let hit=[],win=0;
+  for(let s=0;s<6;s++){const at=grid.flatMap((v,i)=>v===s?[i]:[]);if(at.length>=6){hit=hit.concat(at);win+=stake*VAL[s]*PAY[Math.min(at.length,10)]}}
+  if(!hit.length)break;
+  win=Math.round(win*mult);total+=win;coins+=win;$("win").textContent="Win "+total.toLocaleString("en-US");
+  show(grid,hit);$("msg").textContent="+"+win.toLocaleString("en-US")+(mult>1?" (x"+mult+")":"");beep(520+chain*110,.18);hud();await wait(750);
+  const cols=[0,1,2,3,4].map(c=>{const kept=[0,1,2,3].map(r=>r*5+c).filter(i=>!hit.includes(i)).map(i=>grid[i]);while(kept.length<4)kept.unshift(roll());return kept});
+  grid=grid.map((_,i)=>cols[i%5][Math.floor(i/5)]);show(grid,[],hit);await wait(350);
+  if(bonus)mult++;
+ }
+ const orbs=grid.reduce((t,v)=>t+(v>6?v-10:0),0);
+ if(total&&orbs){const extra=total*(orbs-1);coins+=extra;total+=extra;$("msg").textContent="🔥 Multiplier x"+orbs+"!";$("win").textContent="Win "+total.toLocaleString("en-US");beep(800,.3);await wait(900)}
+ if(total>=stake*10)await banner(total>=stake*50?"SUPER MEGA WIN":total>=stake*25?"MEGA WIN":"BIG WIN",total);
+ if(stars>=3){free+=8;await banner("⭐ 8 FREE SPINS ⭐")}
+ busy=false;hud();
+ if(auto){await wait(700);if(auto&&!busy)spin()}
+}
+function stop(){auto=false;$("auto").setAttribute("aria-pressed",false)}
+GAMES.forEach(g=>{const b=document.createElement("button");b.style.setProperty("--c",g[3]);b.innerHTML="<span>"+g[1]+"</span>"+g[0];b.onclick=()=>{game=g;free=0;$("title").textContent=g[0];$("board").style.background=g[3];$("win").textContent="";$("msg").textContent="";$("table").hidden=true;$("lobby").hidden=true;$("game").hidden=false;$("back").hidden=false;show(Array.from({length:N},roll));hud()};$("lobby").append(b)});
+$("back").onclick=()=>{if(busy)return;stop();game=null;$("lobby").hidden=false;$("game").hidden=true;$("back").hidden=true};
+$("spin").onclick=spin;
+$("buy").onclick=async()=>{const c=BETS[bet]*80;if(busy||free)return;if(coins<c){$("msg").textContent="Not enough coins. Tap Add coins.";return}stop();coins-=c;free=8;busy=true;hud();await banner("⭐ 8 FREE SPINS ⭐");busy=false;hud()};
+$("info").onclick=()=>{const t=$("table");t.hidden=!t.hidden;$("info").setAttribute("aria-pressed",!t.hidden);if(!t.hidden)t.textContent="Pays × bet for 6 / 8 / 10+: "+game[2].map((x,i)=>x+" "+[6,8,10].map(n=>+(VAL[i]*PAY[n]).toFixed(1)).join(" / ")).join("   ")};
+$("less").onclick=()=>{bet=Math.max(0,bet-1);hud()};$("more").onclick=()=>{bet=Math.min(BETS.length-1,bet+1);hud()};
+$("auto").onclick=()=>{auto=!auto;$("auto").setAttribute("aria-pressed",auto);if(auto)spin()};
+$("turbo").onclick=()=>{turbo=!turbo;$("turbo").setAttribute("aria-pressed",turbo)};
+$("sound").onclick=()=>{sound=!sound;$("sound").setAttribute("aria-pressed",sound)};
+const add=v=>{if(v>0){coins=Math.min(coins+Math.floor(v),1e15);hud();$("sheet").hidden=true;$("msg").textContent="Coins added!"}};
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>add(+b.dataset.add));
+$("addAmt").onclick=()=>{add(+$("amt").value);$("amt").value=""};
+$("open").onclick=()=>{stop();$("sheet").hidden=false};$("close").onclick=()=>{$("sheet").hidden=true};
+$("reset").onclick=()=>{coins=1000;hud();$("sheet").hidden=true};
+hud();
+</script>
+</body>
+</html>
